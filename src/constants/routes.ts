@@ -17,4 +17,5 @@ export const ROUTES = {
   adminEventEdit: (id: string) => `/admin/events/${id}/edit`,
   adminTickets: '/admin/tickets',
   adminOrders: '/admin/orders',
+  adminAudit: '/admin/audit',
 } as const

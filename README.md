@@ -2,7 +2,7 @@
 
 Plataforma de venda e emissão de ingressos para eventos. Este repositório contém **apenas o frontend**, totalmente navegável com **dados mockados**, e estruturado para trocar os mocks pela API Express sem alterar as páginas.
 
-> Trabalho Prático 1 — Desenvolvimento de Software para Nuvem (UFC). O backend (Express + RDS, S3, ElastiCache, DynamoDB, SNS/SQS) é desenvolvido separadamente.
+> Desenvolvimento de Software para Nuvem (UFC). No **Trabalho 2** a aplicação é implantada com Docker Compose a partir do repositório [`events-backend`](https://github.com/gabrimoreira/events-backend), que builda este frontend com o `Dockerfile` daqui.
 
 ## Stack
 
@@ -40,6 +40,26 @@ A tela de login mostra atalhos para preencher essas contas enquanto os mocks est
 - **Compra:** Home → Eventos → Evento → selecionar lotes → Continuar para compra → login → Checkout → Confirmar compra → Meus ingressos → Ingresso com QR code.
   O ingresso nasce como **“Em preparação”** e vira **“Válido”** ~8 s depois, simulando o worker assíncrono (SNS/SQS) que gera o PDF/QR code. As telas atualizam sozinhas.
 - **Admin:** Login (admin) → Painel → Eventos → Novo evento → Publicar → Editar → Pedidos.
+
+## Docker
+
+O `Dockerfile` gera uma imagem com o build de produção servido por **nginx**. Ela é a porta de entrada da stack completa e repassa:
+
+| Caminho      | Destino (variável de ambiente)                         |
+| ------------ | ------------------------------------------------------ |
+| `/api/auth/` | `AUTH_SERVICE_URL` (padrão `http://auth-service:3001`) |
+| `/api/events`| `CATALOG_SERVICE_URL` (padrão `http://catalog-service:3002`) |
+| `/api/`      | `SALES_SERVICE_URL` (padrão `http://sales-service:3003`) |
+| `/storage/`  | `STORAGE_URL` (padrão `http://minio:9000`), com `Host` = `STORAGE_HOST` |
+| demais       | SPA (`index.html`)                                      |
+
+O build usa `VITE_API_URL=/api` (relativa) e `VITE_USE_MOCKS=false`. Assim a mesma imagem funciona em qualquer host ou porta. A configuração do nginx está em `nginx/default.conf.template`.
+
+```bash
+docker build -t eventflow/frontend .
+```
+
+Para subir com o backend, use o `docker compose up -d --build` do repositório `events-backend`, com os dois repositórios lado a lado.
 
 ## Comandos
 

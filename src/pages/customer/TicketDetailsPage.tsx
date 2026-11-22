@@ -81,7 +81,7 @@ export default function TicketDetailsPage() {
     setDownloading(true)
     try {
       const { pdfUrl } = await ticketsService.getTicketById(ticketId)
-      if (pdfUrl?.startsWith('http')) {
+      if (pdfUrl && /^(https?:)?\//.test(pdfUrl)) {
         window.location.assign(pdfUrl)
         toast.success('Download iniciado', `ingresso-${code}.pdf será salvo no seu dispositivo.`)
       } else {

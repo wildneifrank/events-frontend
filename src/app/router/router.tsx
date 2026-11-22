@@ -29,6 +29,7 @@ const AdminEventFormPage = lazy(() => import('@/pages/admin/AdminEventFormPage')
 const AdminEventDetailsPage = lazy(() => import('@/pages/admin/AdminEventDetailsPage'))
 const AdminTicketsPage = lazy(() => import('@/pages/admin/AdminTicketsPage'))
 const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage'))
+const AdminAuditPage = lazy(() => import('@/pages/admin/AdminAuditPage'))
 
 export const router = createBrowserRouter([
   {
@@ -85,6 +86,7 @@ export const router = createBrowserRouter([
           { path: 'events/:id/edit', element: <AdminEventFormPage /> },
           { path: 'tickets', element: <AdminTicketsPage /> },
           { path: 'orders', element: <AdminOrdersPage /> },
+          { path: 'audit', element: <AdminAuditPage /> },
         ],
       },
       {

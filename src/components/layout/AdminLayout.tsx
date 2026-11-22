@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   Menu,
   Receipt,
+  ScrollText,
   Ticket,
 } from 'lucide-react'
 import { Suspense, useState } from 'react'
@@ -31,6 +32,7 @@ const NAV: NavItem[] = [
   { to: ROUTES.adminEvents, label: 'Eventos', icon: CalendarRange },
   { to: ROUTES.adminOrders, label: 'Pedidos', icon: Receipt },
   { to: ROUTES.adminTickets, label: 'Ingressos', icon: Ticket },
+  { to: ROUTES.adminAudit, label: 'Auditoria', icon: ScrollText },
 ]
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {

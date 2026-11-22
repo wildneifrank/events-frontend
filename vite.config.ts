@@ -18,6 +18,11 @@ export default defineConfig({
       '/api/auth': 'http://localhost:3001',
       '/api/events': 'http://localhost:3002',
       '/api': 'http://localhost:3003',
+      '/storage': {
+        target: 'http://localhost:9000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/storage/, ''),
+      },
     },
   },
 })
