@@ -13,7 +13,6 @@ interface RequestOptions {
 }
 
 function buildUrl(path: string, query?: Query): string {
-  // VITE_API_URL may be relative ("/api", same origin as the page) or absolute.
   const url = new URL(`${env.apiUrl.replace(/\/$/, '')}${path}`, window.location.origin)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') {

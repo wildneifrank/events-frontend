@@ -29,7 +29,6 @@ export interface AuditPage {
   nextCursor: string | null
 }
 
-/** CRUD audit log, stored by the backend in Amazon DynamoDB. Not available in mock mode. */
 export const auditService = {
   getAuditLogs(query: AuditQuery): Promise<AuditPage> {
     if (env.useMocks) return Promise.resolve({ items: [], nextCursor: null })

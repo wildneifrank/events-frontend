@@ -318,8 +318,9 @@ export default function AdminEventsPage() {
         title="Excluir evento?"
         description={
           <>
-            <strong className="text-ink">{toDelete?.title}</strong> será removido permanentemente.
-            Pedidos já realizados continuam registrados. Esta ação não pode ser desfeita.
+            <strong className="text-ink">{toDelete?.title}</strong> será removido do painel. Se já
+            tiver pedidos, o evento precisa estar cancelado ou encerrado e é arquivado: pedidos e
+            ingressos continuam no histórico dos clientes. Esta ação não pode ser desfeita.
           </>
         }
         confirmLabel="Excluir evento"

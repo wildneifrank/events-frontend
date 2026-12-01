@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { TicketPass } from '@/components/tickets/TicketPass'
 import {
+  Alert,
   Button,
   ButtonLink,
   Card,
@@ -76,6 +77,7 @@ export default function TicketDetailsPage() {
   }
 
   const ready = ticket.status === 'valid'
+  const cancelled = ticket.status === 'cancelled'
 
   async function downloadPdf(ticketId: string, code: string) {
     setDownloading(true)
@@ -97,6 +99,12 @@ export default function TicketDetailsPage() {
   return (
     <div className="flex flex-col gap-6">
       {back}
+      {cancelled && (
+        <Alert tone="danger" title="Ingresso cancelado">
+          Este ingresso não é mais válido para entrada. Se o evento foi cancelado pelo organizador,
+          o valor do pedido foi estornado.
+        </Alert>
+      )}
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
         <TicketPass ticket={ticket} />
 
@@ -164,16 +172,18 @@ export default function TicketDetailsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="flex flex-col gap-3">
-              <h2 className="text-h4 text-ink">Antes de ir</h2>
-              <ul className="text-small text-muted marker:text-primary flex list-disc flex-col gap-2 pl-5">
-                {INSTRUCTIONS.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+          {!cancelled && (
+            <Card>
+              <CardContent className="flex flex-col gap-3">
+                <h2 className="text-h4 text-ink">Antes de ir</h2>
+                <ul className="text-small text-muted marker:text-primary flex list-disc flex-col gap-2 pl-5">
+                  {INSTRUCTIONS.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

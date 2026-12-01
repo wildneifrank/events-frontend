@@ -118,7 +118,6 @@ export default function AdminAuditPage() {
   }
   const queryKey = JSON.stringify(query)
 
-  // First page via useAsync; "Carregar mais" appends pages fetched with DynamoDB's cursor.
   const firstPage = useAsync(`audit:${queryKey}`, () => auditService.getAuditLogs(query))
   const [more, setMore] = useState<{ key: string; items: AuditRecord[]; cursor: string | null }>()
   const [loadingMore, setLoadingMore] = useState(false)

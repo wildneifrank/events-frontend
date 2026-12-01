@@ -23,12 +23,12 @@ export function EventBanner({ src, category, alt = '', className, width }: Event
   const Icon = meta.icon
   const fallback = (
     <div
-      className={cn('flex size-full items-center justify-center', className)}
+      className="absolute inset-0 flex items-center justify-center"
       style={{ background: `linear-gradient(135deg, ${meta.tint} 0%, #0F172A 130%)` }}
       role={alt ? 'img' : undefined}
       aria-label={alt || undefined}
     >
-      <Icon className="size-1/4 max-h-16 max-w-16 text-white/35" aria-hidden="true" />
+      <Icon className="aspect-square h-1/3 max-h-16 w-auto text-white/35" aria-hidden="true" />
     </div>
   )
 
