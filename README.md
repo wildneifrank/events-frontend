@@ -2,7 +2,7 @@
 
 Plataforma de venda e emissão de ingressos para eventos. Este repositório contém **apenas o frontend**, totalmente navegável com **dados mockados**, e estruturado para trocar os mocks pela API Express sem alterar as páginas.
 
-> Trabalho Prático 1 — Desenvolvimento de Software para Nuvem (UFC). O backend (Express + RDS, S3, ElastiCache, DynamoDB, SNS/SQS) é desenvolvido separadamente.
+> Desenvolvimento de Software para Nuvem (UFC). No **Trabalho 2** a aplicação é implantada com Docker Compose a partir do repositório [`events-backend`](https://github.com/gabrimoreira/events-backend), que builda este frontend com o `Dockerfile` daqui.
 
 ## Stack
 
@@ -23,7 +23,7 @@ Nenhuma biblioteca de estado, formulários ou gráficos: `useAsync`, `useForm` e
 ```bash
 npm install
 cp .env.example .env   # opcional — os valores padrão já usam os mocks
-npm run dev            # http://localhost:5173
+npm run dev            # http://localhost:5174
 ```
 
 ### Contas de demonstração
@@ -38,8 +38,28 @@ A tela de login mostra atalhos para preencher essas contas enquanto os mocks est
 ### Roteiros de demonstração
 
 - **Compra:** Home → Eventos → Evento → selecionar lotes → Continuar para compra → login → Checkout → Confirmar compra → Meus ingressos → Ingresso com QR code.
-  O ingresso nasce como **“Em preparação”** e vira **“Válido”** ~8 s depois, simulando o worker assíncrono (SNS/SQS) que gera o PDF/QR code. As telas atualizam sozinhas.
+  O ingresso nasce como **“Em preparação”** e vira **“Válido”** ~8 s depois, simulando o worker assíncrono (RabbitMQ, no backend) que gera o PDF/QR code. As telas atualizam sozinhas.
 - **Admin:** Login (admin) → Painel → Eventos → Novo evento → Publicar → Editar → Pedidos.
+
+## Docker
+
+O `Dockerfile` gera uma imagem com o build de produção servido por **nginx**. Ela é a porta de entrada da stack completa e repassa:
+
+| Caminho      | Destino (variável de ambiente)                         |
+| ------------ | ------------------------------------------------------ |
+| `/api/auth/` | `AUTH_SERVICE_URL` (padrão `http://auth-service:3001`) |
+| `/api/events`| `CATALOG_SERVICE_URL` (padrão `http://catalog-service:3002`) |
+| `/api/`      | `SALES_SERVICE_URL` (padrão `http://sales-service:3003`) |
+| `/storage/`  | `STORAGE_URL` (padrão `http://minio:9000`), com `Host` = `STORAGE_HOST` |
+| demais       | SPA (`index.html`)                                      |
+
+O build usa `VITE_API_URL=/api` (relativa) e `VITE_USE_MOCKS=false`. Assim a mesma imagem funciona em qualquer host ou porta. A configuração do nginx está em `nginx/default.conf.template`.
+
+```bash
+docker build -t eventflow/frontend .
+```
+
+Para subir com o backend, use o `docker compose up -d --build` do repositório `events-backend`, com os dois repositórios lado a lado.
 
 ## Comandos
 
@@ -115,17 +135,19 @@ página → features/*/hooks → services/index.ts → events.service.ts → (mo
    | Ingressos | `GET /me/tickets?scope=`, `GET /me/tickets/:id`, `GET /tickets` (admin)              |
    | Pedidos   | `GET /orders`, `GET /orders/:id`, `POST /orders` (compra)                            |
    | Dashboard | `GET /admin/dashboard`                                                               |
+   | Auditoria | `GET /admin/audit-logs?entity=&entityId=&actorId=&action=&limit=&cursor=`            |
    | Auth      | `POST /auth/login`, `POST /auth/register`, `GET/PATCH /auth/me`, `POST /auth/logout` |
 
 3. As respostas devem seguir os tipos de `src/types` (listas paginadas usam `Paginated<T>`); erros devem retornar `{ "message": "..." }` com o status HTTP adequado — `apiClient` converte em `ApiError` e as telas exibem a mensagem.
 
-Pontos já preparados para o backend:
+Como o frontend conversa com o backend:
 
-- **S3:** `BannerUpload` hoje gera um data URL; na integração, envie o arquivo (ex.: `FormData` ou URL pré-assinada) e grave a URL retornada em `bannerUrl`. `apiClient` já aceita `FormData`.
-- **SNS/SQS:** o status `processing` do ingresso e o polling (`useProcessingPoll`) já refletem o processamento assíncrono do PDF/QR code.
-- **ElastiCache:** consultas frequentes (vitrine, destaques, cidades) já estão isoladas em chamadas próprias, prontas para cache no backend.
-- **DynamoDB (log de CRUD):** todas as mutações passam por `eventsService` / `ordersService`, pontos únicos para o backend registrar ações.
-- **Concorrência na compra:** o mock valida o estoque antes de gravar e responde `409` quando o lote esgota — o mesmo contrato esperado da transação no RDS.
+- **Banner (MinIO):** o `BannerUpload` envia a imagem como data URL em `bannerUrl`. O catalog-service grava o arquivo no MinIO e devolve a URL pública. Sem banner (ou com evento excluído), o `EventBanner` mostra uma imagem padrão com o ícone da categoria.
+- **Ingresso (RabbitMQ):** o ingresso nasce `processing`. O polling (`useProcessingPoll`) atualiza a tela quando o worker gera o PDF/QR code e o marca como `valid`. O PDF é baixado por URL pré-assinada do MinIO.
+- **Cancelamento:** ao mudar o status de um evento para **Cancelado**, o admin confirma num diálogo. Os ingressos viram `cancelled` (a tela do ingresso mostra o aviso e desativa o download) e o status não pode mais ser alterado.
+- **Exclusão:** evento sem pedidos é apagado; com pedidos, precisa estar cancelado ou encerrado e é arquivado no backend. As mensagens de erro da API aparecem nos toasts.
+- **Auditoria (DynamoDB):** a tela **Admin → Auditoria** lê o log de CRUD pela API. Ela não funciona com mocks.
+- **Concorrência na compra:** o mock valida o estoque antes de gravar e responde `409` quando o lote esgota, o mesmo contrato da transação no PostgreSQL.
 
 ## Rotas
 
@@ -133,7 +155,7 @@ Pontos já preparados para o backend:
 | ----------------------------- | -------------------------------- | ------------------------------------------------------------------ |
 | `/`, `/events`, `/events/:id` | `/checkout/:eventId`             | `/admin`, `/admin/events`                                          |
 | `/login`, `/register`         | `/my-tickets`, `/my-tickets/:id` | `/admin/events/new`, `/admin/events/:id`, `/admin/events/:id/edit` |
-|                               | `/profile`                       | `/admin/tickets`, `/admin/orders`                                  |
+|                               | `/profile`                       | `/admin/tickets`, `/admin/orders`, `/admin/audit`                  |
 
 Rotas protegidas redirecionam para `/login?redirect=…` e retornam ao destino após o login.
 

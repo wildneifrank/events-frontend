@@ -349,8 +349,9 @@ export default function AdminEventDetailsPage() {
         title="Excluir evento?"
         description={
           <>
-            O evento <strong className="text-ink">{event.title}</strong> será removido
-            permanentemente.
+            O evento <strong className="text-ink">{event.title}</strong> será removido do painel. Se
+            já tiver pedidos, ele precisa estar cancelado ou encerrado e é arquivado: pedidos e
+            ingressos continuam no histórico dos clientes.
           </>
         }
         confirmLabel="Excluir evento"

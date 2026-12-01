@@ -11,6 +11,7 @@ import {
   Card,
   CardContent,
   Checkbox,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Input,
@@ -74,7 +75,10 @@ function EventForm({ initial, eventId }: { initial: EventFormValues; eventId?: s
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState<EventStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const isEdit = Boolean(eventId)
+  const alreadyCancelled = isEdit && initial.status === 'cancelled'
+  const cancelling = isEdit && !alreadyCancelled && values.status === 'cancelled'
 
   const errors = validateEventForm(values)
   const errorFor = (field: string) => (submitted ? errors[field] : undefined)
@@ -97,7 +101,7 @@ function EventForm({ initial, eventId }: { initial: EventFormValues; eventId?: s
       ),
     )
 
-  const save = async (status: EventStatus) => {
+  const save = async (status: EventStatus, confirmed = false) => {
     setSubmitted(true)
     setError(null)
     if (errorCount > 0) {
@@ -105,6 +109,10 @@ function EventForm({ initial, eventId }: { initial: EventFormValues; eventId?: s
         'Revise os campos destacados.',
         `${errorCount} ${errorCount === 1 ? 'campo precisa' : 'campos precisam'} de atenção.`,
       )
+      return
+    }
+    if (cancelling && !confirmed) {
+      setConfirmCancel(true)
       return
     }
     setSaving(status)
@@ -121,6 +129,7 @@ function EventForm({ initial, eventId }: { initial: EventFormValues; eventId?: s
     } catch (err) {
       setError(toErrorMessage(err))
       setSaving(null)
+      setConfirmCancel(false)
     }
   }
 
@@ -174,7 +183,21 @@ function EventForm({ initial, eventId }: { initial: EventFormValues; eventId?: s
             }))}
             {...text('category')}
           />
-          {isEdit && <Select label="Status" options={STATUS_OPTIONS} {...text('status')} />}
+          {isEdit && (
+            <Select
+              label="Status"
+              options={STATUS_OPTIONS}
+              disabled={alreadyCancelled}
+              hint={
+                alreadyCancelled
+                  ? 'Eventos cancelados não podem ser reativados.'
+                  : cancelling
+                    ? 'Ao salvar, os ingressos serão invalidados e os pedidos estornados.'
+                    : undefined
+              }
+              {...text('status')}
+            />
+          )}
         </div>
         <Checkbox
           label="Destacar na página inicial"
@@ -338,6 +361,24 @@ function EventForm({ initial, eventId }: { initial: EventFormValues; eventId?: s
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmCancel}
+        tone="danger"
+        title="Cancelar evento?"
+        description={
+          <>
+            <strong className="text-ink">{values.title}</strong> será cancelado. Todos os ingressos
+            emitidos deixam de valer, os pedidos são estornados e os compradores são avisados. Um
+            evento cancelado não pode ser reativado.
+          </>
+        }
+        confirmLabel="Cancelar evento"
+        cancelLabel="Voltar"
+        loading={saving !== null}
+        onConfirm={() => void save(values.status, true)}
+        onClose={() => setConfirmCancel(false)}
+      />
     </form>
   )
 }

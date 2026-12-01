@@ -13,7 +13,7 @@ interface RequestOptions {
 }
 
 function buildUrl(path: string, query?: Query): string {
-  const url = new URL(`${env.apiUrl.replace(/\/$/, '')}${path}`)
+  const url = new URL(`${env.apiUrl.replace(/\/$/, '')}${path}`, window.location.origin)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') {
       url.searchParams.set(key, String(value))
